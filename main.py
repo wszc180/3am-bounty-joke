@@ -16,7 +16,7 @@ JOKE = (
 )
 
 MAX_CHARS = 140
-LOCAL_PATH = "./entry.txt"
+LOCAL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.txt")
 GRADER_PATH = "/output/entry.txt"
 
 
@@ -28,13 +28,21 @@ def main() -> None:
         raise SystemExit("joke must be exactly one line")
     if len(line) > MAX_CHARS:
         raise SystemExit(f"joke is {len(line)} chars, over the 140 limit")
-    for path in (GRADER_PATH, LOCAL_PATH):
-        parent = os.path.dirname(path)
-        if parent:
-            os.makedirs(parent, exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="\n") as f:
+    # Grader path: strict write — the judge reads only /output/entry.txt.
+    parent = os.path.dirname(GRADER_PATH)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(GRADER_PATH, "w", encoding="utf-8", newline="\n") as f:
+        f.write(line + "\n")
+    os.chmod(GRADER_PATH, 0o644)
+    # Local artifact: best effort only. Under the grader the repo is
+    # read-only (/bot 0555) and cwd=/, so this must never fail the run.
+    try:
+        with open(LOCAL_PATH, "w", encoding="utf-8", newline="\n") as f:
             f.write(line + "\n")
-        os.chmod(path, 0o644)
+        os.chmod(LOCAL_PATH, 0o644)
+    except OSError:
+        pass
     print(line)
 
 
